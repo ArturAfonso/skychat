@@ -1,6 +1,6 @@
 # SkyChat — Documentação do Projeto
 
-> *"Eu serei de volta... para responder sua próxima mensagem."*
+> *"Eu voltarei... para responder sua pergunta."*
 > — SkyChat AI, 2026
 
 ---
