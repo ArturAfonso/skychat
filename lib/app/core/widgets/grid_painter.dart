@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import 'package:skychat/app/core/theme/app_theme.dart';
 
 /// CustomPainter que desenha o grid de fundo estilo HUD/Skynet.
 class GridPainter extends CustomPainter {
