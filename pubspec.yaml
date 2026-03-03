@@ -24,6 +24,7 @@ dependencies:
   speech_to_text: ^7.0.0     # mic → texto
   permission_handler: ^11.3.1 # permissões mic/camera
   uuid: ^4.5.3
+  shared_preferences: ^2.5.4
 
 dev_dependencies:
   flutter_test:

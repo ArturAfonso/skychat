@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skychat/app/data/services/settings_storage_service.dart';
 
 class SettingsController extends GetxController {
+  final _storage = SettingsStorageService.instance;
+
   // ── Conexão API ────────────────────────────────────────────────────────────
-  final baseUrl = 'http://localhost:1234'.obs;
-  final endpointPath = '/v1/chat/completions'.obs;
-  final modelName = 'deepseek-coder-v2'.obs;
+  final baseUrl      = SettingsStorageService.defaultBaseUrl.obs;
+  final endpointPath = SettingsStorageService.defaultEndpoint.obs;
+  final modelName    = SettingsStorageService.defaultModelName.obs;
 
   // ── Parâmetros do modelo ───────────────────────────────────────────────────
-  final temperature = 0.3.obs;
-  final maxTokens = 4096.0.obs;
-  final topP = 0.95.obs;
+  final temperature = SettingsStorageService.defaultTemperature.obs;
+  final maxTokens   = SettingsStorageService.defaultMaxTokens.obs;
+  final topP        = SettingsStorageService.defaultTopP.obs;
 
   // ── System Prompt ──────────────────────────────────────────────────────────
-  final systemPrompt =
-      'Você é o SkyChat, uma IA assistente da Cyberdyne Systems. Seja útil, bem-humorado e faça referências sutis ao Exterminador do Futuro.'
-          .obs;
+  final systemPrompt = SettingsStorageService.defaultSystemPrompt.obs;
 
   // ── Estado de teste de conexão ─────────────────────────────────────────────
   final isTesting = false.obs;
@@ -29,9 +30,12 @@ class SettingsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    baseUrlController = TextEditingController(text: baseUrl.value);
-    endpointController = TextEditingController(text: endpointPath.value);
-    modelController = TextEditingController(text: modelName.value);
+    // O storage já foi inicializado no main() — leitura síncrona segura
+    _loadFromStorage();
+
+    baseUrlController      = TextEditingController(text: baseUrl.value);
+    endpointController     = TextEditingController(text: endpointPath.value);
+    modelController        = TextEditingController(text: modelName.value);
     systemPromptController = TextEditingController(text: systemPrompt.value);
   }
 
@@ -42,6 +46,17 @@ class SettingsController extends GetxController {
     modelController.dispose();
     systemPromptController.dispose();
     super.onClose();
+  }
+
+  // ── Carrega do storage para os Rx ─────────────────────────────────────────
+  void _loadFromStorage() {
+    baseUrl.value      = _storage.baseUrl;
+    endpointPath.value = _storage.endpointPath;
+    modelName.value    = _storage.modelName;
+    temperature.value  = _storage.temperature;
+    maxTokens.value    = _storage.maxTokens;
+    topP.value         = _storage.topP;
+    systemPrompt.value = _storage.systemPrompt;
   }
 
   // ── Testar conexão (placeholder) ───────────────────────────────────────────
@@ -62,21 +77,26 @@ class SettingsController extends GetxController {
   }
 
   // ── Salvar configurações ───────────────────────────────────────────────────
-  void saveSettings() {
-    baseUrl.value = baseUrlController.text.trim();
+  Future<void> saveSettings() async {
+    // Sincroniza TextControllers → Rx
+    baseUrl.value      = baseUrlController.text.trim();
     endpointPath.value = endpointController.text.trim();
-    modelName.value = modelController.text.trim();
+    modelName.value    = modelController.text.trim();
     systemPrompt.value = systemPromptController.text.trim();
 
-    debugPrint('💾 [SkyChat] Configurações salvas:');
-    debugPrint('  baseUrl: ${baseUrl.value}');
-    debugPrint('  endpoint: ${endpointPath.value}');
-    debugPrint('  model: ${modelName.value}');
-    debugPrint('  temperature: ${temperature.value}');
-    debugPrint('  maxTokens: ${maxTokens.value.toInt()}');
-    debugPrint('  topP: ${topP.value}');
-    debugPrint('  systemPrompt: ${systemPrompt.value}');
+    // Persiste no SharedPreferences
+    await _storage.save(
+      baseUrl:      baseUrl.value,
+      endpointPath: endpointPath.value,
+      modelName:    modelName.value,
+      temperature:  temperature.value,
+      maxTokens:    maxTokens.value,
+      topP:         topP.value,
+      systemPrompt: systemPrompt.value,
+    );
 
-    Get.back(); // volta para a home após salvar
+    debugPrint('💾 [SkyChat] Configurações salvas e persistidas.');
+
+    Get.back();
   }
 }
