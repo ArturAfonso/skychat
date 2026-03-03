@@ -1,10 +1,9 @@
-
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:skychat/app/core/theme/app_theme.dart';
+import 'package:skychat/app/modules/home/controllers/home_controller.dart';
 import 'package:skychat/app/modules/home/widgets/main_area/input_buttom.dart';
 import 'package:skychat/app/modules/home/widgets/main_area/send_buttom.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -31,7 +30,8 @@ class _InputBarState extends State<InputBar> {
   void _submit() {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
-    debugPrint('📤 [SkyChat] Prompt enviado:\n$text');
+    // Dispara o sendMessage no controller via GetX
+    Get.find<HomeController>().sendMessage(text);
     _textController.clear();
     _focusNode.requestFocus();
   }

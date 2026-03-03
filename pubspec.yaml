@@ -23,6 +23,7 @@ dependencies:
   file_picker: ^8.1.2        # attach_file + image picker
   speech_to_text: ^7.0.0     # mic → texto
   permission_handler: ^11.3.1 # permissões mic/camera
+  uuid: ^4.5.3
 
 dev_dependencies:
   flutter_test:
