@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:skychat/app/core/theme/app_theme.dart';
 import 'package:skychat/app/modules/home/controllers/home_controller.dart';
 import 'package:skychat/app/modules/home/widgets/main_area/chat_area/message_bubble.dart';
 
@@ -13,6 +12,9 @@ class MessageList extends GetView<HomeController> {
     final scrollController = ScrollController();
 
     return Obx(() {
+      // Acessa a lista reativa da conversa ativa para que o Obx rastreie mudanças
+      final msgs = controller.activeConversation.value?.messages ?? [];
+
       // Sempre que a lista muda, agenda scroll para o final no próximo frame
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (scrollController.hasClients) {
@@ -30,11 +32,11 @@ class MessageList extends GetView<HomeController> {
           controller: scrollController,
           // Centraliza o conteúdo e limita a largura máxima da coluna de chat
           padding: const EdgeInsets.symmetric(vertical: 16),
-          itemCount: controller.messages.length,
+          itemCount: msgs.length,
           itemBuilder: (_, i) => Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 860),
-              child: MessageBubble(message: controller.messages[i]),
+              child: MessageBubble(message: msgs[i]),
             ),
           ),
         ),

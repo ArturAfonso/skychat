@@ -4,8 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:skychat/app/core/theme/app_theme.dart';
 
-class VerticalDivider extends StatelessWidget {
-  const VerticalDivider({super.key});
+class CustomVerticalDivider extends StatelessWidget {
+  const CustomVerticalDivider({super.key});
 
   @override
   Widget build(BuildContext context) {

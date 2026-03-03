@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:skychat/app/core/theme/app_theme.dart';
 
 class CustomButton extends StatefulWidget {
-  const CustomButton({super.key, required this.label,  this.icon});
+  const CustomButton({super.key, required this.label, this.icon, this.onTap});
 
   final String label;
-  final IconData? icon ; 
+  final IconData? icon;
+  final VoidCallback? onTap;
 
   @override
   State<CustomButton> createState() => _CustomButtonState();
@@ -21,7 +22,7 @@ class _CustomButtonState extends State<CustomButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: () {}, // TODO: nova conversa
+        onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 44,

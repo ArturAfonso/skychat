@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:skychat/app/modules/home/controllers/home_controller.dart';
 import 'package:skychat/app/modules/home/widgets/main_area/chat_area/message_list.dart';
@@ -9,9 +9,11 @@ class ChatArea extends GetView<HomeController> {
 
   @override
   Widget build(BuildContext context) {
-   
-    return Obx(() => controller.messages.isEmpty
-        ? const WelcomeScreen()
-        : const MessageList());
+    // Observa a conversa ativa; quando nao ha nenhuma, exibe boas-vindas.
+    return Obx(() {
+      final conv = controller.activeConversation.value;
+      if (conv == null) return const WelcomeScreen();
+      return const MessageList();
+    });
   }
 }
