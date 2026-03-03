@@ -1,7 +1,7 @@
-
-
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:skychat/app/core/theme/app_theme.dart';
+import 'package:skychat/app/routes/app_pages.dart';
 
 class SettingsButton extends StatefulWidget {
   const SettingsButton({super.key});
@@ -20,7 +20,7 @@ class _SettingsButtonState extends State<SettingsButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: () {}, // TODO: Get.toNamed(Routes.SETTINGS)
+        onTap: () => Get.toNamed(Routes.SETTINGS),
         child: AnimatedContainer(
          
             decoration: BoxDecoration(

@@ -19,6 +19,7 @@ class SkyColors {
   static const terminalGreen = Color(0xFF33CC33);
   static const chrome = Color(0xFF969BA6);
   static const destructive = Color(0xFFEF4444);
+  static const sectionCartd = Color(0xFF111318);
 
   // Variantes de opacidade para glow e grid
   static const glowSoft = Color(0x4DEC1313); // 30%
@@ -87,12 +88,13 @@ class SkyTextStyles {
     double fontSize = 14,
     Color color = SkyColors.foreground,
     FontWeight fontWeight = FontWeight.w400,
+    double letterSpacing = 1.5,
   }) =>
       GoogleFonts.shareTechMono(
         fontSize: fontSize,
         color: color,
         fontWeight: fontWeight,
-        letterSpacing: 1.5,
+        letterSpacing: letterSpacing,
       );
 
   static TextStyle body({
