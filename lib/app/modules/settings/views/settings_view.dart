@@ -289,6 +289,12 @@ class _SectionApiConnection extends GetView<SettingsController> {
                   isTesting: controller.isTesting.value,
                   onTap: controller.testConnection,
                 )),
+            const SizedBox(height: 16),
+            // Toggle Streaming
+            Obx(() => _StreamToggle(
+                  value: controller.streamEnabled.value,
+                  onChanged: (v) => controller.streamEnabled.value = v,
+                )),
           ],
         ),
       ],
@@ -361,6 +367,60 @@ class _TestConnectionButtonState extends State<_TestConnectionButton> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TOGGLE STREAMING
+// ══════════════════════════════════════════════════════════════════════════════
+class _StreamToggle extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _StreamToggle({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(
+          Icons.stream,
+          size: 14,
+          color: SkyColors.mutedForeground,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          'STREAMING DE RESPOSTA',
+          style: SkyTextStyles.mono(
+            fontSize: 16,
+            color: SkyColors.mutedForeground,
+            letterSpacing: 0.5,
+          ),
+        ),
+        const Spacer(),
+        // Rótulo de estado
+        Text(
+          value ? 'ATIVADO' : 'DESATIVADO',
+          style: SkyTextStyles.mono(
+            fontSize: 12,
+            color: value ? SkyColors.terminalGreen : SkyColors.mutedForeground,
+          ),
+        ),
+        const SizedBox(width: 10),
+        // Switch estilizado com as cores do tema
+        Transform.scale(
+          scale: 0.85,
+          child: Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: SkyColors.primary,
+            activeTrackColor: SkyColors.primary.withValues(alpha: 0.25),
+            inactiveThumbColor: SkyColors.chrome,
+            inactiveTrackColor: SkyColors.border,
+          ),
+        ),
+      ],
     );
   }
 }

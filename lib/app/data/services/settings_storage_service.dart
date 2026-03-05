@@ -14,6 +14,7 @@ class SettingsStorageService {
   static const _kMaxTokens     = 'settings_max_tokens';
   static const _kTopP          = 'settings_top_p';
   static const _kSystemPrompt  = 'settings_system_prompt';
+  static const _kStreamEnabled = 'settings_stream_enabled';
 
   // ── Valores padrão ────────────────────────────────────────────────────────
   static const defaultBaseUrl      = 'http://localhost:1234';
@@ -22,6 +23,7 @@ class SettingsStorageService {
   static const defaultTemperature  = 0.3;
   static const defaultMaxTokens    = 4096.0;
   static const defaultTopP         = 0.95;
+  static const defaultStreamEnabled = true;
   static const defaultSystemPrompt =
       'Você é o SkyChat, uma IA assistente da Cyberdyne Systems. '
       'Seja útil, bem-humorado e faça referências sutis ao Exterminador do Futuro.';
@@ -34,13 +36,14 @@ class SettingsStorageService {
   }
 
   // ── Leituras ──────────────────────────────────────────────────────────────
-  String get baseUrl      => _prefs.getString(_kBaseUrl)      ?? defaultBaseUrl;
-  String get endpointPath => _prefs.getString(_kEndpointPath) ?? defaultEndpoint;
-  String get modelName    => _prefs.getString(_kModelName)    ?? defaultModelName;
-  double get temperature  => _prefs.getDouble(_kTemperature)  ?? defaultTemperature;
-  double get maxTokens    => _prefs.getDouble(_kMaxTokens)    ?? defaultMaxTokens;
-  double get topP         => _prefs.getDouble(_kTopP)         ?? defaultTopP;
-  String get systemPrompt => _prefs.getString(_kSystemPrompt) ?? defaultSystemPrompt;
+  String get baseUrl       => _prefs.getString(_kBaseUrl)      ?? defaultBaseUrl;
+  String get endpointPath  => _prefs.getString(_kEndpointPath) ?? defaultEndpoint;
+  String get modelName     => _prefs.getString(_kModelName)    ?? defaultModelName;
+  double get temperature   => _prefs.getDouble(_kTemperature)  ?? defaultTemperature;
+  double get maxTokens     => _prefs.getDouble(_kMaxTokens)    ?? defaultMaxTokens;
+  double get topP          => _prefs.getDouble(_kTopP)         ?? defaultTopP;
+  bool   get streamEnabled => _prefs.getBool(_kStreamEnabled)  ?? defaultStreamEnabled;
+  String get systemPrompt  => _prefs.getString(_kSystemPrompt) ?? defaultSystemPrompt;
 
   // ── Escrita (salva todos de uma vez) ──────────────────────────────────────
   Future<void> save({
@@ -50,6 +53,7 @@ class SettingsStorageService {
     required double temperature,
     required double maxTokens,
     required double topP,
+    required bool streamEnabled,
     required String systemPrompt,
   }) async {
     await Future.wait([
@@ -59,6 +63,7 @@ class SettingsStorageService {
       _prefs.setDouble(_kTemperature,  temperature),
       _prefs.setDouble(_kMaxTokens,    maxTokens),
       _prefs.setDouble(_kTopP,         topP),
+      _prefs.setBool(_kStreamEnabled,  streamEnabled),
       _prefs.setString(_kSystemPrompt, systemPrompt),
     ]);
   }

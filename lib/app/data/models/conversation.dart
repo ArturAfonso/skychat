@@ -29,4 +29,15 @@ class Conversation {
     final trimmed = text.trim().replaceAll('\n', ' ');
     return trimmed.length <= 40 ? trimmed : '${trimmed.substring(0, 40)}…';
   }
+
+  /// Retorna as últimas [limit] mensagens finalizadas no formato OpenAI.
+  /// Filtra mensagens ainda em carregamento para não enviar dados incompletos.
+  List<Map<String, dynamic>> getContext(int limit) {
+    final finished = messages.where((m) => !m.isLoading).toList();
+    final start = finished.length > limit ? finished.length - limit : 0;
+    return finished.sublist(start).map((m) => {
+          'role': m.role == MessageRole.user ? 'user' : 'assistant',
+          'content': m.text,
+        }).toList();
+  }
 }

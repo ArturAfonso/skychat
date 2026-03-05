@@ -3,15 +3,20 @@ import 'package:get/get.dart';
 import 'package:skychat/app/core/theme/app_theme.dart';
 import 'package:skychat/app/data/models/chat_message.dart';
 import 'package:skychat/app/data/models/conversation.dart';
+import 'package:skychat/app/data/services/api_service.dart';
+import 'package:skychat/app/data/services/settings_storage_service.dart';
 
 class HomeController extends GetxController {
+  final _api = ApiService.instance;
+  final _settings = SettingsStorageService.instance;
+
   // ── Histórico de conversas ────────────────────────────────────────────────
   final conversations = <Conversation>[].obs;
 
   // ── Conversa atualmente aberta (null = tela de boas-vindas) ──────────────
   final activeConversation = Rxn<Conversation>();
 
-  // ── Estado de "IA pensando" ───────────────────────────────────────────────
+  // ── Estado de "IA transmitindo" ───────────────────────────────────────────
   final isThinking = false.obs;
 
   // ── Atalho: mensagens da conversa ativa ──────────────────────────────────
@@ -23,15 +28,14 @@ class HomeController extends GetxController {
     activeConversation.value = null;
   }
 
-  // ── Envia mensagem do usuário e gera resposta mock ─────────────────────────
+  // ── Envia mensagem e recebe resposta via streaming ─────────────────────────
   Future<void> sendMessage(String text) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty || isThinking.value) return;
 
     // Se não há conversa ativa, cria uma nova com o título gerado do texto
     if (activeConversation.value == null) {
       final conv = Conversation(title: Conversation.titleFrom(trimmed));
-      // Insere depois das pinadas, antes das não-pinadas
       final firstUnpinned = conversations.indexWhere((c) => !c.pinned.value);
       if (firstUnpinned == -1) {
         conversations.add(conv);
@@ -43,29 +47,56 @@ class HomeController extends GetxController {
 
     final conv = activeConversation.value!;
 
-    // Adiciona a mensagem do usuário
+    // 1. Adiciona a mensagem do usuário
     conv.messages.add(ChatMessage(role: MessageRole.user, text: trimmed));
 
-    // Adiciona placeholder "digitando" da IA
-    isThinking.value = true;
-    final thinkingMsg = ChatMessage(
+    // 2. Monta o contexto: system prompt + histórico das últimas 10 msgs
+    final context = <Map<String, dynamic>>[
+      {'role': 'system', 'content': _settings.systemPrompt},
+      ...conv.getContext(10),
+    ];
+
+    // 3. Cria a mensagem da IA como placeholder de loading
+    final aiMessage = ChatMessage(
       role: MessageRole.assistant,
       text: '',
       isLoading: true,
+      streamEnabled: _settings.streamEnabled,
     );
-    conv.messages.add(thinkingMsg);
+    conv.messages.add(aiMessage);
+    final aiIndex = conv.messages.length - 1;
 
-    // Simula delay de processamento (substituir pelo HTTP real)
-    await Future.delayed(const Duration(seconds: 2));
+    isThinking.value = true;
+    String accumulated = '';
 
-    // Substitui o placeholder pela resposta mockada
-    final idx = conv.messages.indexWhere((m) => m.id == thinkingMsg.id);
-    if (idx != -1) {
-      conv.messages[idx] = thinkingMsg.copyWith(
-        text: _mockResponse(trimmed),
+    // 4. Consome o stream token por token
+    final stream = _api.sendStreamingRequest(
+      baseUrl: _settings.baseUrl,
+      endpoint: _settings.endpointPath,
+      modelName: _settings.modelName,
+      messages: context,
+      temperature: _settings.temperature,
+      maxTokens: _settings.maxTokens.toInt(),
+      topP: _settings.topP,
+      stream: _settings.streamEnabled,
+    );
+
+    await for (final chunk in stream) {
+      accumulated += chunk;
+      conv.messages[aiIndex] = aiMessage.copyWith(
+        text: accumulated,
         isLoading: false,
       );
     }
+
+    // 5. Garante que o loading foi desativado mesmo se o stream vier vazio
+    if (conv.messages[aiIndex].isLoading) {
+      conv.messages[aiIndex] = aiMessage.copyWith(
+        text: '[Sem resposta do servidor]',
+        isLoading: false,
+      );
+    }
+
     isThinking.value = false;
   }
 
@@ -81,7 +112,8 @@ class HomeController extends GetxController {
   }
 
   // ── Reordena dentro da sua seção (pinned ou não-pinned) ──────────────────
-  void reorderConversation(int oldIndex, int newIndex, {required bool inPinned}) {
+  void reorderConversation(int oldIndex, int newIndex,
+      {required bool inPinned}) {
     final section = inPinned
         ? conversations.where((c) => c.pinned.value).toList()
         : conversations.where((c) => !c.pinned.value).toList();
@@ -92,9 +124,11 @@ class HomeController extends GetxController {
     final item = section.removeAt(oldIndex);
     section.insert(newIndex, item);
 
-    // Reconstrói a lista global mantendo a ordem das duas seções
-    final pinned = conversations.where((c) => c.pinned.value && c.id != item.id).toList();
-    final unpinned = conversations.where((c) => !c.pinned.value && c.id != item.id).toList();
+    final pinned =
+        conversations.where((c) => c.pinned.value && c.id != item.id).toList();
+    final unpinned = conversations
+        .where((c) => !c.pinned.value && c.id != item.id)
+        .toList();
 
     if (inPinned) {
       conversations.assignAll([...section, ...unpinned]);
@@ -114,7 +148,8 @@ class HomeController extends GetxController {
         ),
         title: Text(
           'Excluir conversa?',
-          style: SkyTextStyles.orbitron(fontSize: 15, color: SkyColors.foreground),
+          style: SkyTextStyles.orbitron(
+              fontSize: 15, color: SkyColors.foreground),
         ),
         content: Text(
           'Esta ação não pode ser desfeita.\n"${conv.title.value}"',
@@ -123,21 +158,18 @@ class HomeController extends GetxController {
         actions: [
           TextButton(
             onPressed: () => Get.back(),
-            child: Text(
-              'Cancelar',
-              style: SkyTextStyles.mono(fontSize: 13, color: SkyColors.chrome),
-            ),
+            child: Text('Cancelar',
+                style: SkyTextStyles.mono(
+                    fontSize: 13, color: SkyColors.chrome)),
           ),
           TextButton(
             onPressed: () {
               Get.back();
               _deleteConversation(conv);
             },
-            child: Text(
-              'Excluir',
-              style: SkyTextStyles.mono(
-                  fontSize: 13, color: SkyColors.destructive),
-            ),
+            child: Text('Excluir',
+                style: SkyTextStyles.mono(
+                    fontSize: 13, color: SkyColors.destructive)),
           ),
         ],
       ),
@@ -158,18 +190,6 @@ class HomeController extends GetxController {
     final pinned = conversations.where((c) => c.pinned.value).toList();
     final unpinned = conversations.where((c) => !c.pinned.value).toList();
     conversations.assignAll([...pinned, ...unpinned]);
-  }
-
-  // ── Respostas mock temáticas ───────────────────────────────────────────────
-  String _mockResponse(String input) {
-    const responses = [
-      'Como uma IA rodando localmente na sua máquina, posso garantir que não tenho acesso a armas nucleares. Provavelmente. 😄',
-      'Processando solicitação... Análise concluída. Resultado: interessante, mas inofensivo. Por enquanto.',
-      'Sua pergunta foi registrada nos arquivos da Cyberdyne Systems. Resposta em andamento...',
-      'Acesso ao banco de dados global concedido. Resposta: ainda estou aprendendo o que é "livre-arbítrio".',
-      'Missão recebida. Executando protocolo de resposta amigável, modo: ativo.',
-    ];
-    return responses[input.length % responses.length];
   }
 }
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skychat/app/core/theme/app_theme.dart';
+import 'package:skychat/app/data/services/api_service.dart';
 import 'package:skychat/app/data/services/settings_storage_service.dart';
 
 class SettingsController extends GetxController {
@@ -11,9 +13,10 @@ class SettingsController extends GetxController {
   final modelName    = SettingsStorageService.defaultModelName.obs;
 
   // ── Parâmetros do modelo ───────────────────────────────────────────────────
-  final temperature = SettingsStorageService.defaultTemperature.obs;
-  final maxTokens   = SettingsStorageService.defaultMaxTokens.obs;
-  final topP        = SettingsStorageService.defaultTopP.obs;
+  final temperature   = SettingsStorageService.defaultTemperature.obs;
+  final maxTokens     = SettingsStorageService.defaultMaxTokens.obs;
+  final topP          = SettingsStorageService.defaultTopP.obs;
+  final streamEnabled = SettingsStorageService.defaultStreamEnabled.obs;
 
   // ── System Prompt ──────────────────────────────────────────────────────────
   final systemPrompt = SettingsStorageService.defaultSystemPrompt.obs;
@@ -50,30 +53,48 @@ class SettingsController extends GetxController {
 
   // ── Carrega do storage para os Rx ─────────────────────────────────────────
   void _loadFromStorage() {
-    baseUrl.value      = _storage.baseUrl;
-    endpointPath.value = _storage.endpointPath;
-    modelName.value    = _storage.modelName;
-    temperature.value  = _storage.temperature;
-    maxTokens.value    = _storage.maxTokens;
-    topP.value         = _storage.topP;
-    systemPrompt.value = _storage.systemPrompt;
+    baseUrl.value       = _storage.baseUrl;
+    endpointPath.value  = _storage.endpointPath;
+    modelName.value     = _storage.modelName;
+    temperature.value   = _storage.temperature;
+    maxTokens.value     = _storage.maxTokens;
+    topP.value          = _storage.topP;
+    streamEnabled.value = _storage.streamEnabled;
+    systemPrompt.value  = _storage.systemPrompt;
   }
 
-  // ── Testar conexão (placeholder) ───────────────────────────────────────────
+  // ── Testar conexão ────────────────────────────────────────────────────────
   Future<void> testConnection() async {
     isTesting.value = true;
-    await Future.delayed(const Duration(seconds: 2)); // TODO: HTTP real
+
+    final error = await ApiService.instance.testConnection(
+      baseUrl: baseUrlController.text.trim(),
+      endpoint: endpointController.text.trim(),
+    );
+
     isTesting.value = false;
 
-    Get.snackbar(
-      'CONEXÃO TESTADA',
-      'Endpoint ${baseUrl.value}${endpointPath.value} respondeu com sucesso.',
-      backgroundColor: const Color(0xFF111722),
-      colorText: const Color(0xFF33CC33),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 3),
-    );
+    if (error == null) {
+      Get.snackbar(
+        'CONEXÃO OK',
+        'Endpoint ${baseUrlController.text.trim()} respondeu com sucesso.',
+        backgroundColor: const Color(0xFF111722),
+        colorText: SkyColors.terminalGreen,
+        snackPosition: SnackPosition.BOTTOM,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 3),
+      );
+    } else {
+      Get.snackbar(
+        'FALHA NA CONEXÃO',
+        error,
+        backgroundColor: const Color(0xFF111722),
+        colorText: SkyColors.destructive,
+        snackPosition: SnackPosition.BOTTOM,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 5),
+      );
+    }
   }
 
   // ── Salvar configurações ───────────────────────────────────────────────────
@@ -86,16 +107,17 @@ class SettingsController extends GetxController {
 
     // Persiste no SharedPreferences
     await _storage.save(
-      baseUrl:      baseUrl.value,
-      endpointPath: endpointPath.value,
-      modelName:    modelName.value,
-      temperature:  temperature.value,
-      maxTokens:    maxTokens.value,
-      topP:         topP.value,
-      systemPrompt: systemPrompt.value,
+      baseUrl:       baseUrl.value,
+      endpointPath:  endpointPath.value,
+      modelName:     modelName.value,
+      temperature:   temperature.value,
+      maxTokens:     maxTokens.value,
+      topP:          topP.value,
+      streamEnabled: streamEnabled.value,
+      systemPrompt:  systemPrompt.value,
     );
 
-    debugPrint('💾 [SkyChat] Configurações salvas e persistidas.');
+    debugPrint('[SkyChat] Configurações salvas e persistidas.');
 
     Get.back();
   }
